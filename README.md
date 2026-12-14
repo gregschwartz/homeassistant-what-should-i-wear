@@ -39,6 +39,25 @@ The badge does not imply a public catalog listing.
      {{ state_attr('sensor.alex_what_to_wear', 'message') }}
    ```
 
+## Nix
+
+The flake packages the integration for NixOS. Add it to
+`services.home-assistant.customComponents`:
+
+```nix
+{
+  inputs.what-should-i-wear.url = "github:pschmitt/homeassistant-what-should-i-wear";
+
+  # in a NixOS module
+  services.home-assistant.customComponents = [
+    inputs.what-should-i-wear.packages.${pkgs.stdenv.hostPlatform.system}.what_should_i_wear
+  ];
+}
+```
+
+Or apply `inputs.what-should-i-wear.overlays.default` and use
+`pkgs.home-assistant-custom-components.what_should_i_wear`.
+
 ## License
 
 [GPL-3.0](LICENSE).
