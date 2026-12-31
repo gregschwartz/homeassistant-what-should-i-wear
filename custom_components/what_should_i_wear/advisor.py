@@ -38,6 +38,8 @@ class ForecastHour:
 class WeatherSnapshot:
     """Everything the advice needs about the weather, person-independent.
 
+    All temperatures share ``temperature_unit``, the unit of the weather entity.
+
     ``temp_now``/``condition_now`` come from the weather entity's current
     state; ``hours`` are the future forecast points that fall inside the
     configured lookahead window (current hour included as the first point when
@@ -48,6 +50,9 @@ class WeatherSnapshot:
     condition_now: str | None
     hours: list[ForecastHour] = field(default_factory=list)
     lookahead_hours: int = 6
+    temperature_unit: str = "°C"
+    # In the unit of the forecast's wind speeds.
+    wind_umbrella_useless: float = WIND_UMBRELLA_USELESS
 
     @property
     def temperatures(self) -> list[float]:
@@ -88,7 +93,10 @@ class WeatherSnapshot:
 
 @dataclass(frozen=True)
 class PersonProfile:
-    """A person's comfort thresholds. Built from their config subentry."""
+    """A person's comfort thresholds. Built from their config subentry.
+
+    The temperatures must be in the unit of the snapshot they are compared with.
+    """
 
     name: str
     sandals_min_temp: float = DEFAULT_SANDALS_MIN_TEMP
@@ -158,7 +166,7 @@ def evaluate(snapshot: WeatherSnapshot, profile: PersonProfile) -> Advice:
 
     rain_gear = ""
     if rain_needed:
-        windy = max_wind is not None and max_wind >= WIND_UMBRELLA_USELESS
+        windy = max_wind is not None and max_wind >= snapshot.wind_umbrella_useless
         if windy or not profile.umbrella_over_rainjacket:
             rain_gear = RAIN_JACKET
         else:

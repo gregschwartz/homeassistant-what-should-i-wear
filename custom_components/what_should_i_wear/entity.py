@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from homeassistant.config_entries import ConfigSubentry
+from homeassistant.const import UnitOfTemperature
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -18,7 +21,7 @@ from .const import (
     DEFAULT_UMBRELLA_OVER_RAINJACKET,
     DOMAIN,
 )
-from .coordinator import WswCoordinator
+from .coordinator import WswCoordinator, convert_temperature
 
 
 def profile_from_subentry(subentry: ConfigSubentry) -> PersonProfile:
@@ -32,6 +35,19 @@ def profile_from_subentry(subentry: ConfigSubentry) -> PersonProfile:
         umbrella_over_rainjacket=bool(
             data.get(CONF_UMBRELLA_OVER_RAINJACKET, DEFAULT_UMBRELLA_OVER_RAINJACKET)
         ),
+    )
+
+
+def profile_in_unit(profile: PersonProfile, unit: str) -> PersonProfile:
+    """Convert a profile's thresholds, which are stored in °C, to another unit."""
+
+    def convert(value: float) -> float:
+        return convert_temperature(value, UnitOfTemperature.CELSIUS, unit)
+
+    return replace(
+        profile,
+        sandals_min_temp=convert(profile.sandals_min_temp),
+        jacket_max_temp=convert(profile.jacket_max_temp),
     )
 
 
@@ -64,7 +80,7 @@ class WswPersonEntity(CoordinatorEntity[WswCoordinator]):
         snapshot = self.coordinator.data
         if snapshot is None:
             return None
-        return evaluate(snapshot, self._profile)
+        return evaluate(snapshot, profile_in_unit(self._profile, snapshot.temperature_unit))
 
     @property
     def available(self) -> bool:

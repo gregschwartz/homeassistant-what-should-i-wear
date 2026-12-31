@@ -18,7 +18,7 @@ from homeassistant.config_entries import (
     OptionsFlow,
     SubentryFlowResult,
 )
-from homeassistant.const import CONF_NAME
+from homeassistant.const import CONF_NAME, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
     BooleanSelector,
@@ -29,6 +29,7 @@ from homeassistant.helpers.selector import (
     NumberSelectorMode,
     TextSelector,
 )
+from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .const import (
     CONF_JACKET_MAX_TEMP,
@@ -95,35 +96,44 @@ def _hub_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
-def _person_schema(defaults: dict[str, Any]) -> vol.Schema:
-    """Schema for a person's comfort thresholds."""
+def _to_form_unit(celsius: float, unit: str) -> float:
+    """Convert a stored °C threshold to the form's unit, on the form's 0.5 steps."""
+    if unit == UnitOfTemperature.CELSIUS:
+        return celsius
+    converted = TemperatureConverter.convert(celsius, UnitOfTemperature.CELSIUS, unit)
+    return round(converted * 2) / 2
+
+
+def _temperature_selector(minimum: float, maximum: float, unit: str) -> NumberSelector:
+    """Temperature field in the user's unit; the limits are given in °C."""
+    return NumberSelector(
+        NumberSelectorConfig(
+            min=_to_form_unit(minimum, unit),
+            max=_to_form_unit(maximum, unit),
+            step=0.5,
+            mode=NumberSelectorMode.BOX,
+            unit_of_measurement=unit,
+        )
+    )
+
+
+def _person_schema(defaults: dict[str, Any], unit: str) -> vol.Schema:
+    """Schema for a person's comfort thresholds, shown in the user's unit."""
     return vol.Schema(
         {
             vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, "")): TextSelector(),
             vol.Required(
                 CONF_SANDALS_MIN_TEMP,
-                default=defaults.get(CONF_SANDALS_MIN_TEMP, DEFAULT_SANDALS_MIN_TEMP),
-            ): NumberSelector(
-                NumberSelectorConfig(
-                    min=0,
-                    max=40,
-                    step=0.5,
-                    mode=NumberSelectorMode.BOX,
-                    unit_of_measurement="°C",
-                )
-            ),
+                default=_to_form_unit(
+                    defaults.get(CONF_SANDALS_MIN_TEMP, DEFAULT_SANDALS_MIN_TEMP), unit
+                ),
+            ): _temperature_selector(0, 40, unit),
             vol.Required(
                 CONF_JACKET_MAX_TEMP,
-                default=defaults.get(CONF_JACKET_MAX_TEMP, DEFAULT_JACKET_MAX_TEMP),
-            ): NumberSelector(
-                NumberSelectorConfig(
-                    min=-10,
-                    max=30,
-                    step=0.5,
-                    mode=NumberSelectorMode.BOX,
-                    unit_of_measurement="°C",
-                )
-            ),
+                default=_to_form_unit(
+                    defaults.get(CONF_JACKET_MAX_TEMP, DEFAULT_JACKET_MAX_TEMP), unit
+                ),
+            ): _temperature_selector(-10, 30, unit),
             vol.Required(
                 CONF_RAIN_PROB_THRESHOLD,
                 default=defaults.get(CONF_RAIN_PROB_THRESHOLD, DEFAULT_RAIN_PROB_THRESHOLD),
@@ -200,29 +210,33 @@ class PersonSubentryFlowHandler(ConfigSubentryFlow):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Add a new person."""
+        unit = self.hass.config.units.temperature_unit
         if user_input is not None:
             return self.async_create_entry(
                 title=user_input[CONF_NAME],
-                data=_normalize_person(user_input),
+                data=_normalize_person(user_input, unit),
             )
 
-        return self.async_show_form(step_id="user", data_schema=_person_schema({}))
+        return self.async_show_form(step_id="user", data_schema=_person_schema({}, unit))
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Edit an existing person."""
+        unit = self.hass.config.units.temperature_unit
         subentry = self._get_reconfigure_subentry()
         if user_input is not None:
             return self.async_update_and_abort(
                 self._get_entry(),
                 subentry,
                 title=user_input[CONF_NAME],
-                data=_normalize_person(user_input),
+                data=_normalize_person(user_input, unit),
             )
 
         defaults = {CONF_NAME: subentry.title, **subentry.data}
-        return self.async_show_form(step_id="reconfigure", data_schema=_person_schema(defaults))
+        return self.async_show_form(
+            step_id="reconfigure", data_schema=_person_schema(defaults, unit)
+        )
 
 
 def _hub_options(user_input: dict[str, Any]) -> dict[str, Any]:
@@ -235,12 +249,16 @@ def _hub_options(user_input: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _normalize_person(user_input: dict[str, Any]) -> dict[str, Any]:
-    """Coerce a person form submission into a clean, typed subentry payload."""
+def _normalize_person(user_input: dict[str, Any], unit: str) -> dict[str, Any]:
+    """Coerce a person form submission into a clean subentry payload, in °C."""
+
+    def celsius(key: str) -> float:
+        return TemperatureConverter.convert(float(user_input[key]), unit, UnitOfTemperature.CELSIUS)
+
     return {
         CONF_NAME: user_input[CONF_NAME],
-        CONF_SANDALS_MIN_TEMP: float(user_input[CONF_SANDALS_MIN_TEMP]),
-        CONF_JACKET_MAX_TEMP: float(user_input[CONF_JACKET_MAX_TEMP]),
+        CONF_SANDALS_MIN_TEMP: celsius(CONF_SANDALS_MIN_TEMP),
+        CONF_JACKET_MAX_TEMP: celsius(CONF_JACKET_MAX_TEMP),
         CONF_RAIN_PROB_THRESHOLD: float(user_input[CONF_RAIN_PROB_THRESHOLD]),
         CONF_UMBRELLA_OVER_RAINJACKET: bool(user_input[CONF_UMBRELLA_OVER_RAINJACKET]),
     }

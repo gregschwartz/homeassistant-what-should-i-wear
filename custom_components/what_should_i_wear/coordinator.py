@@ -12,10 +12,12 @@ import logging
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfSpeed
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import SpeedConverter, TemperatureConverter
 
 from .advisor import ForecastHour, WeatherSnapshot
 from .const import (
@@ -28,6 +30,7 @@ from .const import (
     DEFAULT_TEMPERATURE_ENTITY,
     DEFAULT_WEATHER_ENTITY,
     DOMAIN,
+    WIND_UMBRELLA_USELESS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -98,6 +101,9 @@ class WswCoordinator(DataUpdateCoordinator[WeatherSnapshot]):
             raise UpdateFailed(f"Weather entity {weather_entity} is unavailable")
 
         condition_now = state.state
+        units = self.hass.config.units
+        temperature_unit = state.attributes.get("temperature_unit") or units.temperature_unit
+        wind_speed_unit = state.attributes.get("wind_speed_unit") or units.wind_speed_unit
 
         # Current temperature: prefer the dedicated sensor (weather "now" values
         # are often wrong/laggy); fall back to the weather entity's attribute.
@@ -110,7 +116,11 @@ class WswCoordinator(DataUpdateCoordinator[WeatherSnapshot]):
             ):
                 override = _as_float(temp_state.state)
                 if override is not None:
-                    temp_now = override
+                    temp_now = convert_temperature(
+                        override,
+                        temp_state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) or temperature_unit,
+                        temperature_unit,
+                    )
 
         try:
             response = await self.hass.services.async_call(
@@ -133,6 +143,10 @@ class WswCoordinator(DataUpdateCoordinator[WeatherSnapshot]):
             condition_now=condition_now,
             hours=hours,
             lookahead_hours=self.lookahead_hours,
+            temperature_unit=temperature_unit,
+            wind_umbrella_useless=SpeedConverter.convert(
+                WIND_UMBRELLA_USELESS, UnitOfSpeed.KILOMETERS_PER_HOUR, wind_speed_unit
+            ),
         )
 
     def _trim_forecast(self, forecast: list[dict]) -> list[ForecastHour]:
@@ -172,3 +186,10 @@ def _as_float(value: object) -> float | None:
         return float(value)  # type: ignore[arg-type]
     except (TypeError, ValueError):
         return None
+
+
+def convert_temperature(value: float, from_unit: str, to_unit: str) -> float:
+    """Convert a temperature, leaving it untouched when the units match."""
+    if from_unit == to_unit:
+        return value
+    return round(TemperatureConverter.convert(value, from_unit, to_unit), 1)
