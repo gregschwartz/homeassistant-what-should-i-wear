@@ -8,6 +8,10 @@
     "@pschmitt"
   ],
   "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
   "documentation": "https://github.com/pschmitt/homeassistant-what-should-i-wear",
   "integration_type": "service",
   "iot_class": "calculated",

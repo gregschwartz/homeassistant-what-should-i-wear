@@ -8,13 +8,13 @@
 
 <h1 align="center">What Should I Wear?</h1>
 
-<p align="center">Turn an hourly weather forecast into per-person advice for sandals, jackets and rain protection.</p>
+<p align="center">Turn an hourly weather forecast into per-person advice for sandals, pants or shorts, long or short sleeves, jackets and rain protection.</p>
 
 ## Features
 
 - **Personal profiles:** Give each household member independent temperature and rain thresholds.
 - **Forecast lookahead:** Consider the current conditions and upcoming hourly forecast, six hours by default.
-- **Clothing advice:** Expose sandals, jacket and rain-protection binary sensors plus a readable recommendation.
+- **Clothing advice:** Expose sandals, pants (off means shorts), long sleeves (off means a T-shirt), jacket and rain-protection binary sensors plus a readable recommendation.
 - **Wind-aware rain gear:** Advise a rain jacket instead of an umbrella in strong wind.
 
 ## Install
@@ -28,7 +28,7 @@ The badge does not imply a public catalog listing.
 
 1. Add **What Should I Wear?** under **Settings → Devices & services → Add
    integration** and select an hourly-forecast weather entity and lookahead.
-2. Use **Add person** to set each person's sandals, jacket and rain thresholds.
+2. Use **Add person** to set each person's sandals, clothing and rain thresholds.
 3. Add the resulting recommendation sensor to a dashboard; for a profile named
    Alex, a native Markdown card can show the recommendation and message:
 

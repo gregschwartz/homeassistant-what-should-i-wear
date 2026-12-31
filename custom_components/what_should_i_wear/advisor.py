@@ -13,6 +13,8 @@ from datetime import datetime, timedelta
 
 from .const import (
     DEFAULT_JACKET_MAX_TEMP,
+    DEFAULT_LONG_SLEEVES_MAX_TEMP,
+    DEFAULT_PANTS_MAX_TEMP,
     DEFAULT_RAIN_PROB_THRESHOLD,
     DEFAULT_SANDALS_MIN_TEMP,
     DEFAULT_UMBRELLA_OVER_RAINJACKET,
@@ -101,6 +103,8 @@ class PersonProfile:
     name: str
     sandals_min_temp: float = DEFAULT_SANDALS_MIN_TEMP
     jacket_max_temp: float = DEFAULT_JACKET_MAX_TEMP
+    pants_max_temp: float = DEFAULT_PANTS_MAX_TEMP
+    long_sleeves_max_temp: float = DEFAULT_LONG_SLEEVES_MAX_TEMP
     rain_prob_threshold: float = DEFAULT_RAIN_PROB_THRESHOLD
     umbrella_over_rainjacket: bool = DEFAULT_UMBRELLA_OVER_RAINJACKET
 
@@ -112,6 +116,8 @@ class Advice:
     sandals_ok: bool
     rain_needed: bool
     jacket_needed: bool
+    pants_needed: bool
+    long_sleeves_needed: bool
     rain_gear: str  # "umbrella", "rain jacket", or "" when no rain expected
     rain_starts: datetime | None
     rain_starts_in: timedelta | None
@@ -180,9 +186,17 @@ def evaluate(snapshot: WeatherSnapshot, profile: PersonProfile) -> Advice:
     # Recommend a jacket if it gets cold enough at any point in the window.
     jacket_needed = temp_min is not None and temp_min <= profile.jacket_max_temp
 
+    # --- Pants and long sleeves --------------------------------------------
+    # Unlike a jacket, these stay on all day, so go by the warmest hour in the
+    # window: a cool morning before a hot afternoon still means shorts.
+    pants_needed = temp_max is not None and temp_max <= profile.pants_max_temp
+    long_sleeves_needed = temp_max is not None and temp_max <= profile.long_sleeves_max_temp
+
     recommendation = _build_recommendation(
         sandals_ok=sandals_ok,
         jacket_needed=jacket_needed,
+        pants_needed=pants_needed,
+        long_sleeves_needed=long_sleeves_needed,
         rain_needed=rain_needed,
         rain_gear=rain_gear,
     )
@@ -190,6 +204,8 @@ def evaluate(snapshot: WeatherSnapshot, profile: PersonProfile) -> Advice:
         snapshot=snapshot,
         sandals_ok=sandals_ok,
         jacket_needed=jacket_needed,
+        pants_needed=pants_needed,
+        long_sleeves_needed=long_sleeves_needed,
         rain_needed=rain_needed,
         rain_gear=rain_gear,
         rain_starts_in=rain_starts_in,
@@ -200,6 +216,8 @@ def evaluate(snapshot: WeatherSnapshot, profile: PersonProfile) -> Advice:
         sandals_ok=sandals_ok,
         rain_needed=rain_needed,
         jacket_needed=jacket_needed,
+        pants_needed=pants_needed,
+        long_sleeves_needed=long_sleeves_needed,
         rain_gear=rain_gear,
         rain_starts=rain_starts,
         rain_starts_in=rain_starts_in,
@@ -215,11 +233,19 @@ def evaluate(snapshot: WeatherSnapshot, profile: PersonProfile) -> Advice:
 
 
 def _build_recommendation(
-    *, sandals_ok: bool, jacket_needed: bool, rain_needed: bool, rain_gear: str
+    *,
+    sandals_ok: bool,
+    jacket_needed: bool,
+    pants_needed: bool,
+    long_sleeves_needed: bool,
+    rain_needed: bool,
+    rain_gear: str,
 ) -> str:
     """Build the short, glanceable summary used as the summary sensor state."""
     parts: list[str] = []
     parts.append("🩴 Sandals" if sandals_ok else "👟 Closed shoes")
+    parts.append("👖 Pants" if pants_needed else "🩳 Shorts")
+    parts.append("👕 Long sleeves" if long_sleeves_needed else "👕 T-shirt")
     if jacket_needed:
         parts.append("🧥 Jacket")
     if rain_needed:
@@ -244,6 +270,8 @@ def _build_lines(
     snapshot: WeatherSnapshot,
     sandals_ok: bool,
     jacket_needed: bool,
+    pants_needed: bool,
+    long_sleeves_needed: bool,
     rain_needed: bool,
     rain_gear: str,
     rain_starts_in: timedelta | None = None,
@@ -271,11 +299,16 @@ def _build_lines(
             trend = f", down to {_fmt_temp(temp_min)} over the next {snapshot.lookahead_hours} h"
     sentences.append(f"🌡️ It's {_fmt_temp(temp_now)} now{trend}.")
 
-    # Footwear + jacket.
+    # Clothes, from the feet up.
     if sandals_ok:
         sentences.append("🩴 Sandals are fine.")
     else:
         sentences.append("👟 Go for closed shoes.")
+    sentences.append("👖 Wear pants." if pants_needed else "🩳 Shorts are fine.")
+    if long_sleeves_needed:
+        sentences.append("👕 Wear long sleeves.")
+    else:
+        sentences.append("👕 A T-shirt is enough.")
     if jacket_needed:
         sentences.append("🧥 Bring a jacket.")
 

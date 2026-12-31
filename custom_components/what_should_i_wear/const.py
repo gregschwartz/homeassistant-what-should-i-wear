@@ -35,12 +35,16 @@ SUBENTRY_TYPE_PERSON = "person"
 
 CONF_SANDALS_MIN_TEMP = "sandals_min_temp"
 CONF_JACKET_MAX_TEMP = "jacket_max_temp"
+CONF_PANTS_MAX_TEMP = "pants_max_temp"
+CONF_LONG_SLEEVES_MAX_TEMP = "long_sleeves_max_temp"
 CONF_RAIN_PROB_THRESHOLD = "rain_prob_threshold"
 CONF_UMBRELLA_OVER_RAINJACKET = "umbrella_over_rainjacket"
 
 # Sensible defaults for a Central-European wardrobe; tweak per person in the UI.
 DEFAULT_SANDALS_MIN_TEMP = 22.0  # °C: warm enough to bare your toes
 DEFAULT_JACKET_MAX_TEMP = 14.0  # °C: cold enough to want a jacket
+DEFAULT_PANTS_MAX_TEMP = 20.0  # °C: any warmer and shorts are more comfortable
+DEFAULT_LONG_SLEEVES_MAX_TEMP = 18.0  # °C: any warmer and a T-shirt will do
 DEFAULT_RAIN_PROB_THRESHOLD = 40.0  # %: precip probability that warrants rain gear
 DEFAULT_UMBRELLA_OVER_RAINJACKET = True
 
@@ -54,6 +58,14 @@ WIND_UMBRELLA_USELESS = 30.0  # km/h
 ITEM_SANDALS = "sandals"
 ITEM_RAIN = "rain"
 ITEM_JACKET = "jacket"
+ITEM_PANTS = "pants"
+ITEM_LONG_SLEEVES = "long_sleeves"
+
+# ---------------------------------------------------------------------------
+# Icons that Material Design Icons lacks, served to the frontend as "wsiw:*".
+# ---------------------------------------------------------------------------
+ICONS_FILE = "icons.js"
+ICONS_URL = f"/{DOMAIN}/{ICONS_FILE}"
 
 # ---------------------------------------------------------------------------
 # Entity state attributes.

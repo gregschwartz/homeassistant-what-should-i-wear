@@ -12,10 +12,14 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .advisor import Advice, PersonProfile, evaluate
 from .const import (
     CONF_JACKET_MAX_TEMP,
+    CONF_LONG_SLEEVES_MAX_TEMP,
+    CONF_PANTS_MAX_TEMP,
     CONF_RAIN_PROB_THRESHOLD,
     CONF_SANDALS_MIN_TEMP,
     CONF_UMBRELLA_OVER_RAINJACKET,
     DEFAULT_JACKET_MAX_TEMP,
+    DEFAULT_LONG_SLEEVES_MAX_TEMP,
+    DEFAULT_PANTS_MAX_TEMP,
     DEFAULT_RAIN_PROB_THRESHOLD,
     DEFAULT_SANDALS_MIN_TEMP,
     DEFAULT_UMBRELLA_OVER_RAINJACKET,
@@ -31,6 +35,10 @@ def profile_from_subentry(subentry: ConfigSubentry) -> PersonProfile:
         name=subentry.title,
         sandals_min_temp=float(data.get(CONF_SANDALS_MIN_TEMP, DEFAULT_SANDALS_MIN_TEMP)),
         jacket_max_temp=float(data.get(CONF_JACKET_MAX_TEMP, DEFAULT_JACKET_MAX_TEMP)),
+        pants_max_temp=float(data.get(CONF_PANTS_MAX_TEMP, DEFAULT_PANTS_MAX_TEMP)),
+        long_sleeves_max_temp=float(
+            data.get(CONF_LONG_SLEEVES_MAX_TEMP, DEFAULT_LONG_SLEEVES_MAX_TEMP)
+        ),
         rain_prob_threshold=float(data.get(CONF_RAIN_PROB_THRESHOLD, DEFAULT_RAIN_PROB_THRESHOLD)),
         umbrella_over_rainjacket=bool(
             data.get(CONF_UMBRELLA_OVER_RAINJACKET, DEFAULT_UMBRELLA_OVER_RAINJACKET)
@@ -48,6 +56,8 @@ def profile_in_unit(profile: PersonProfile, unit: str) -> PersonProfile:
         profile,
         sandals_min_temp=convert(profile.sandals_min_temp),
         jacket_max_temp=convert(profile.jacket_max_temp),
+        pants_max_temp=convert(profile.pants_max_temp),
+        long_sleeves_max_temp=convert(profile.long_sleeves_max_temp),
     )
 
 

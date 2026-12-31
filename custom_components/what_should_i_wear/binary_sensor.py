@@ -1,7 +1,8 @@
 """Binary sensor platform for the What Should I Wear? integration.
 
-One device per person (a config subentry), each exposing three advisory
-binary sensors: sandals OK, rain gear needed, and jacket needed.
+One device per person (a config subentry), each exposing five advisory binary
+sensors: sandals OK, rain gear needed, jacket needed, pants (off means shorts),
+and long sleeves (off means a T-shirt).
 """
 
 from __future__ import annotations
@@ -19,9 +20,12 @@ from .const import (
     ATTR_RAIN_GEAR,
     ATTR_RAIN_STARTS,
     ATTR_RAIN_STARTS_IN,
+    ATTR_TEMP_MAX,
     ATTR_TEMP_MIN,
     ATTR_TEMP_NOW,
     ITEM_JACKET,
+    ITEM_LONG_SLEEVES,
+    ITEM_PANTS,
     ITEM_RAIN,
     ITEM_SANDALS,
     SUBENTRY_TYPE_PERSON,
@@ -47,6 +51,8 @@ async def async_setup_entry(
                 SandalsBinarySensor(coordinator, subentry_id, profile),
                 RainBinarySensor(coordinator, subentry_id, profile),
                 JacketBinarySensor(coordinator, subentry_id, profile),
+                PantsBinarySensor(coordinator, subentry_id, profile),
+                LongSleevesBinarySensor(coordinator, subentry_id, profile),
             ],
             config_subentry_id=subentry_id,
         )
@@ -160,5 +166,73 @@ class JacketBinarySensor(WswPersonEntity, BinarySensorEntity):
         return {
             ATTR_TEMP_NOW: advice.temp_now,
             ATTR_TEMP_MIN: advice.temp_min,
+            ATTR_MESSAGE: advice.message,
+        }
+
+
+class PantsBinarySensor(WswPersonEntity, BinarySensorEntity):
+    """On when it stays cool enough for pants, off when shorts are the better pick."""
+
+    _attr_translation_key = ITEM_PANTS
+
+    def __init__(self, coordinator: WswCoordinator, subentry_id, profile) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, subentry_id, profile)
+        self._attr_unique_id = f"{subentry_id}_{ITEM_PANTS}"
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return True when pants are recommended over shorts."""
+        advice = self.advice
+        return advice.pants_needed if advice else None
+
+    @property
+    def icon(self) -> str:
+        """Return a pants or shorts icon reflecting the verdict."""
+        return "wsiw:shorts" if self.is_on is False else "wsiw:pants"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        """Return the temperatures that drove the verdict."""
+        advice = self.advice
+        if advice is None:
+            return {}
+        return {
+            ATTR_TEMP_NOW: advice.temp_now,
+            ATTR_TEMP_MAX: advice.temp_max,
+            ATTR_MESSAGE: advice.message,
+        }
+
+
+class LongSleevesBinarySensor(WswPersonEntity, BinarySensorEntity):
+    """On when it stays cool enough for long sleeves, off when a T-shirt will do."""
+
+    _attr_translation_key = ITEM_LONG_SLEEVES
+
+    def __init__(self, coordinator: WswCoordinator, subentry_id, profile) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, subentry_id, profile)
+        self._attr_unique_id = f"{subentry_id}_{ITEM_LONG_SLEEVES}"
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return True when long sleeves are recommended over a T-shirt."""
+        advice = self.advice
+        return advice.long_sleeves_needed if advice else None
+
+    @property
+    def icon(self) -> str:
+        """Return a long sleeve or T-shirt icon reflecting the verdict."""
+        return "mdi:tshirt-crew" if self.is_on is False else "wsiw:long-sleeves"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        """Return the temperatures that drove the verdict."""
+        advice = self.advice
+        if advice is None:
+            return {}
+        return {
+            ATTR_TEMP_NOW: advice.temp_now,
+            ATTR_TEMP_MAX: advice.temp_max,
             ATTR_MESSAGE: advice.message,
         }

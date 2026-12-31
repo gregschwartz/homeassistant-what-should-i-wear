@@ -33,7 +33,9 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .const import (
     CONF_JACKET_MAX_TEMP,
+    CONF_LONG_SLEEVES_MAX_TEMP,
     CONF_LOOKAHEAD_HOURS,
+    CONF_PANTS_MAX_TEMP,
     CONF_RAIN_PROB_THRESHOLD,
     CONF_SANDALS_MIN_TEMP,
     CONF_SCAN_INTERVAL,
@@ -41,7 +43,9 @@ from .const import (
     CONF_UMBRELLA_OVER_RAINJACKET,
     CONF_WEATHER_ENTITY,
     DEFAULT_JACKET_MAX_TEMP,
+    DEFAULT_LONG_SLEEVES_MAX_TEMP,
     DEFAULT_LOOKAHEAD_HOURS,
+    DEFAULT_PANTS_MAX_TEMP,
     DEFAULT_RAIN_PROB_THRESHOLD,
     DEFAULT_SANDALS_MIN_TEMP,
     DEFAULT_SCAN_INTERVAL,
@@ -134,6 +138,18 @@ def _person_schema(defaults: dict[str, Any], unit: str) -> vol.Schema:
                     defaults.get(CONF_JACKET_MAX_TEMP, DEFAULT_JACKET_MAX_TEMP), unit
                 ),
             ): _temperature_selector(-10, 30, unit),
+            vol.Required(
+                CONF_PANTS_MAX_TEMP,
+                default=_to_form_unit(
+                    defaults.get(CONF_PANTS_MAX_TEMP, DEFAULT_PANTS_MAX_TEMP), unit
+                ),
+            ): _temperature_selector(0, 40, unit),
+            vol.Required(
+                CONF_LONG_SLEEVES_MAX_TEMP,
+                default=_to_form_unit(
+                    defaults.get(CONF_LONG_SLEEVES_MAX_TEMP, DEFAULT_LONG_SLEEVES_MAX_TEMP), unit
+                ),
+            ): _temperature_selector(0, 40, unit),
             vol.Required(
                 CONF_RAIN_PROB_THRESHOLD,
                 default=defaults.get(CONF_RAIN_PROB_THRESHOLD, DEFAULT_RAIN_PROB_THRESHOLD),
@@ -259,6 +275,8 @@ def _normalize_person(user_input: dict[str, Any], unit: str) -> dict[str, Any]:
         CONF_NAME: user_input[CONF_NAME],
         CONF_SANDALS_MIN_TEMP: celsius(CONF_SANDALS_MIN_TEMP),
         CONF_JACKET_MAX_TEMP: celsius(CONF_JACKET_MAX_TEMP),
+        CONF_PANTS_MAX_TEMP: celsius(CONF_PANTS_MAX_TEMP),
+        CONF_LONG_SLEEVES_MAX_TEMP: celsius(CONF_LONG_SLEEVES_MAX_TEMP),
         CONF_RAIN_PROB_THRESHOLD: float(user_input[CONF_RAIN_PROB_THRESHOLD]),
         CONF_UMBRELLA_OVER_RAINJACKET: bool(user_input[CONF_UMBRELLA_OVER_RAINJACKET]),
     }

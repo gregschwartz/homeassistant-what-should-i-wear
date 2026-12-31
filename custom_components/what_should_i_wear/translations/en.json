@@ -57,12 +57,16 @@
             "name": "Name",
             "sandals_min_temp": "Sandals from",
             "jacket_max_temp": "Jacket below",
+            "pants_max_temp": "Pants up to",
+            "long_sleeves_max_temp": "Long sleeves up to",
             "rain_prob_threshold": "Rain gear from",
             "umbrella_over_rainjacket": "Prefer umbrella over rain jacket"
           },
           "data_description": {
             "sandals_min_temp": "Sandals are advised when it is at least this warm and dry.",
             "jacket_max_temp": "A jacket is advised when it drops to this or below within the lookahead window.",
+            "pants_max_temp": "Pants are advised when it gets no warmer than this within the lookahead window, otherwise shorts.",
+            "long_sleeves_max_temp": "Long sleeves are advised when it gets no warmer than this within the lookahead window, otherwise a T-shirt.",
             "rain_prob_threshold": "Rain gear is advised when precipitation probability reaches this.",
             "umbrella_over_rainjacket": "When off, a rain jacket is recommended instead. In strong wind a rain jacket is always recommended."
           }
@@ -74,12 +78,16 @@
             "name": "Name",
             "sandals_min_temp": "Sandals from",
             "jacket_max_temp": "Jacket below",
+            "pants_max_temp": "Pants up to",
+            "long_sleeves_max_temp": "Long sleeves up to",
             "rain_prob_threshold": "Rain gear from",
             "umbrella_over_rainjacket": "Prefer umbrella over rain jacket"
           },
           "data_description": {
             "sandals_min_temp": "Sandals are advised when it is at least this warm and dry.",
             "jacket_max_temp": "A jacket is advised when it drops to this or below within the lookahead window.",
+            "pants_max_temp": "Pants are advised when it gets no warmer than this within the lookahead window, otherwise shorts.",
+            "long_sleeves_max_temp": "Long sleeves are advised when it gets no warmer than this within the lookahead window, otherwise a T-shirt.",
             "rain_prob_threshold": "Rain gear is advised when precipitation probability reaches this.",
             "umbrella_over_rainjacket": "When off, a rain jacket is recommended instead. In strong wind a rain jacket is always recommended."
           }
@@ -97,6 +105,12 @@
       },
       "jacket": {
         "name": "Jacket"
+      },
+      "pants": {
+        "name": "Pants"
+      },
+      "long_sleeves": {
+        "name": "Long sleeves"
       }
     },
     "sensor": {
